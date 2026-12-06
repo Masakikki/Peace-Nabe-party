@@ -7,7 +7,7 @@ window.NABE_CONFIG = {
   share: {
     // 文章中に載せる短縮URL（例: "https://is.gd/xxxxxx" や "https://bit.ly/xxxxxx"）
     // 空文字 "" の場合は、公開ページのURL（window.location.href）が自動で使用されます。
-    shortUrl: "",
+    shortUrl: "https://x.gd/8cZ3B",
     hashtag: "#鍋パの平和を保て",
   },
 
