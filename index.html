@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>鍋パの平和を保て！ | 取り分けタイムアタック</title>
+  <meta name="description" content="4人の小皿に具材とスープを均等＆爆速で取り分けろ！豆腐は崩すな、アクは捨てろ！シュールな鍋奉行アクションゲーム" />
+  <meta property="og:title" content="鍋パの平和を保て！" />
+  <meta property="og:description" content="肉の恨みは恐ろしい…！4人に均等＆最速で鍋を取り分けるシュールアクションゲーム" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 上部ヘッダー：タイマー・平和度目安・ミュート -->
+    <header class="top-bar">
+      <div class="brand-badge">
+        <span class="brand-icon">🍲</span>
+        <span class="brand-title">鍋パの平和を保て！</span>
+      </div>
+      <div class="hud-stats">
+        <div class="timer-box" aria-label="経過時間">
+          <span class="timer-label">TIME</span>
+          <span id="timerText" class="timer-value">00.00</span>
+        </div>
+        <button id="muteBtn" class="icon-btn" type="button" aria-label="サウンド切り替え" title="ミュート切替">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- メインゲーム領域（Canvas） -->
+    <main class="stage-wrap" id="stageWrap">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- トースト警告・ボーナス表示用レイヤー -->
+      <div id="toastLayer" class="toast-layer" aria-live="polite"></div>
+
+      <!-- スタート画面オーバーレイ（3秒で遊べるシンプル設計） -->
+      <div id="startOverlay" class="overlay start-overlay">
+        <div class="start-card">
+          <div class="start-kicker">＼ 忖度なし！超シビア取り分けアクション ／</div>
+          <h1 class="start-title">🍲 鍋パの平和を保て！</h1>
+          <div class="rule-pills">
+            <div class="rule-pill">🥢 <strong>箸</strong>：肉・エビ・白菜等を<strong>4人に1個ずつ均等</strong>に！</div>
+            <div class="rule-pill">⬜ <strong>豆腐注意</strong>：速く運ぶと<strong>グシャッ</strong>と崩れる！</div>
+            <div class="rule-pill">🥄 <strong>お玉</strong>：汁＆細具材を注ぐ！<strong>アクは右の皿</strong>へ！</div>
+          </div>
+          <button id="startBtn" class="primary-btn pulse-btn" type="button">
+            🔥 鍋パ開始！
+          </button>
+          <p class="pc-hint">スマホ：指1本ドラッグ ／ PC：マウス＋Space・右クリックで道具切替</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- 下部操作パネル：道具切り替え＆取り分け完了（プレイ中のみ表示） -->
+    <footer id="bottomBar" class="bottom-bar hidden">
+      <div class="tool-switcher" role="group" aria-label="道具切り替え">
+        <button id="btnChopsticks" class="tool-btn active" type="button" data-tool="chopsticks">
+          <span class="tool-emoji">🥢</span>
+          <span class="tool-text">
+            <strong>箸</strong>
+            <small>1個ずつ運ぶ</small>
+          </span>
+        </button>
+        <button id="btnLadle" class="tool-btn" type="button" data-tool="ladle">
+          <span class="tool-emoji">🥄</span>
+          <span class="tool-text">
+            <strong>お玉</strong>
+            <small>汁・アクをすくう</small>
+          </span>
+        </button>
+      </div>
+      <button id="finishBtn" class="finish-btn" type="button" disabled>
+        <span>✨ 取り分け完了！</span>
+      </button>
+    </footer>
+
+    <!-- リザルト画面モーダル -->
+    <div id="resultModal" class="overlay result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitleText">
+      <div class="result-card">
+        <div class="result-badge-label">鍋パの結末</div>
+        <h2 id="resultTitleText" class="result-rank-title">『神の鍋奉行』</h2>
+        <p id="resultEndingText" class="result-ending-desc">全員が笑顔で締め雑炊へ突入しました！</p>
+
+        <div class="score-grid">
+          <div class="score-item">
+            <span class="score-label">平和度</span>
+            <span id="resPeace" class="score-num peace-num">100<small>%</small></span>
+          </div>
+          <div class="score-item">
+            <span class="score-label">タイム</span>
+            <span id="resTime" class="score-num">18.42<small>秒</small></span>
+          </div>
+          <div class="score-item highlight">
+            <span class="score-label">最終スコア</span>
+            <span id="resScore" class="score-num total-num">15,400</span>
+          </div>
+        </div>
+
+        <div id="resBreakdown" class="breakdown-tags"></div>
+
+        <!-- 4人の小皿サマリー -->
+        <div class="member-summary-section">
+          <div class="summary-heading">各メンバーの小皿チェック</div>
+          <div id="memberSummaryGrid" class="member-summary-grid"></div>
+        </div>
+
+        <div class="result-actions">
+          <button id="shareBtn" class="share-btn" type="button">
+            <span class="x-logo">𝕏</span> 結果をポストして自慢する
+          </button>
+          <button id="retryBtn" class="primary-btn retry-btn" type="button">
+            🔄 もう一回取り分ける！
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
