@@ -1547,7 +1547,7 @@
     resultModal.classList.remove("hidden");
   }
 
-  function shareOnX() {
+  async function shareResult() {
     if (!lastResultSummary) return;
     const { peace, timeStr, finalScore, title, message } = lastResultSummary;
 
@@ -1575,8 +1575,21 @@
     }
     lines.push(hashtag);
 
+    const text = lines.join("\n");
+
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          return;
+        }
+      }
+    }
+
     const intent = new URL("https://twitter.com/intent/tweet");
-    intent.searchParams.set("text", lines.join("\n"));
+    intent.searchParams.set("text", text);
     window.open(intent.toString(), "_blank", "noopener,noreferrer");
   }
 
@@ -2698,7 +2711,7 @@
   });
 
   shareBtn.addEventListener("click", () => {
-    shareOnX();
+    shareResult();
   });
 
   muteBtn.addEventListener("click", () => {
