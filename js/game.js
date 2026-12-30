@@ -156,6 +156,30 @@
     return mode.soupRule.ranges[bowl.spiceTolerance] || mode.soupRule.ranges[2];
   }
 
+  function getKimchiSoupStatus(bowl, modeId = currentModeId) {
+    const range = getSoupTargetRange(bowl, modeId);
+    if (!range) return null;
+    // 表示(toFixed(2))と同じ0.01杯単位で判定を統一し、表示と減点のズレを防ぐ
+    const soup = Math.round(bowl.soup * 100) / 100;
+    if (soup < range.min) {
+      return {
+        range,
+        soup,
+        status: "under",
+        deviation: Math.round((range.min - soup) * 100) / 100,
+      };
+    }
+    if (soup > range.max) {
+      return {
+        range,
+        soup,
+        status: "over",
+        deviation: Math.round((soup - range.max) * 100) / 100,
+      };
+    }
+    return { range, soup, status: "ok", deviation: 0 };
+  }
+
   function getAllSolidTypes(mode = getModeCfg()) {
     return [...mode.ingredients.major, ...mode.ingredients.normal];
   }
@@ -1501,22 +1525,18 @@
 
     if (isKimchiMode()) {
       bowls.forEach((b) => {
-        const range = getSoupTargetRange(b);
-        if (b.soup < range.min) {
-          totalSoupDeviation += range.min - b.soup;
-        } else if (b.soup > range.max) {
-          totalSoupDeviation += b.soup - range.max;
+        const st = getKimchiSoupStatus(b);
+        if (st && st.deviation > 0) {
+          totalSoupDeviation += st.deviation;
         }
       });
       if (totalSoupDeviation > 0) {
         soupTargetPenalty = Math.min(
           SC.soupTargetMaxPenalty,
-          Math.round(totalSoupDeviation * SC.soupTargetPenaltyPerCup)
+          Math.max(1, Math.round(totalSoupDeviation * SC.soupTargetPenaltyPerCup))
         );
-        if (soupTargetPenalty > 0) {
-          peace -= soupTargetPenalty;
-          tags.push({ text: `辛さ(スープ)適量ズレ -${soupTargetPenalty}%`, good: false });
-        }
+        peace -= soupTargetPenalty;
+        tags.push({ text: `辛さ(スープ)適量ズレ -${soupTargetPenalty}%`, good: false });
       }
     } else {
       // 寄せ鍋：従来スコア式を完全維持
@@ -1880,9 +1900,9 @@
   }
 
   function kimchiSoupLabelText(bowl) {
-    const range = getSoupTargetRange(bowl);
-    if (bowl.soup < range.min) return "少なめ💧";
-    if (bowl.soup > range.max) {
+    const st = getKimchiSoupStatus(bowl);
+    if (st.status === "under") return "少なめ💧";
+    if (st.status === "over") {
       return bowl.spiceTolerance === 1 ? "辛すぎ！🥵" : "入れすぎ💦";
     }
     return bowl.spiceTolerance === 3 ? "この辛さ！🌶️" : "適量✨";
@@ -1891,11 +1911,11 @@
   function moodEmojiForResult(bowl) {
     if (bowl.akuCount > 0) return "🤢";
     if (isKimchiMode()) {
-      const range = getSoupTargetRange(bowl);
+      const st = getKimchiSoupStatus(bowl);
       if ((bowl.counts.pork || 0) === 0 || (bowl.counts.kimchi || 0) === 0) return "😠";
-      if (bowl.spiceTolerance === 1 && bowl.soup > range.max) return "🥵";
+      if (bowl.spiceTolerance === 1 && st.status === "over") return "🥵";
       if (bowl.brokenTofuInBowl > 0) return "😐";
-      if (bowl.soup < range.min || bowl.soup > range.max) return "😅";
+      if (st.status !== "ok") return "😅";
       return "😊";
     }
     if (bowl.counts.meat === 0 || bowl.counts.shrimp === 0) return "😠";
@@ -1942,7 +1962,8 @@
 
       const akuBadge = b.akuCount > 0 ? ` <strong style="color:#c92a2a">🫧アク${b.akuCount}</strong>` : "";
       if (kimchi) {
-        const range = getSoupTargetRange(b);
+        const st = getKimchiSoupStatus(b);
+        const range = st.range;
         card.innerHTML = `
           <div class="member-card-head">
             <span>${b.name} ${range.peppers}</span>
@@ -1952,7 +1973,7 @@
             🥓${b.counts.pork || 0} 🌶️${b.counts.kimchi || 0} ⬜${b.counts.tofu || 0} 🌿${b.counts.nira || 0} 🍄${b.counts.enoki || 0} 🧅${b.counts.negi || 0} 🍜${b.counts.fine || 0}${akuBadge}
           </div>
           <div class="member-soup-line">
-            汁：${kimchiSoupLabelText(b)} (${b.soup.toFixed(2)}杯 / 適量${range.min}〜${range.max})
+            汁：${kimchiSoupLabelText(b)} (${st.soup.toFixed(2)}杯 / 適量${range.min}〜${range.max})
           </div>
         `;
       } else {
