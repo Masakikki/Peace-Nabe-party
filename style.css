@@ -102,6 +102,12 @@ body {
   color: #ffd8cc;
 }
 
+.header-mode-tag.sukiyaki {
+  background: rgba(146, 64, 14, 0.45);
+  border-color: rgba(251, 191, 36, 0.75);
+  color: #fef3c7;
+}
+
 .hud-stats {
   display: flex;
   align-items: center;
@@ -426,6 +432,10 @@ body {
   border-color: var(--accent-red);
 }
 
+.start-card.sukiyaki-mode {
+  border-color: #92400e;
+}
+
 .start-kicker {
   font-size: 0.74rem;
   font-weight: 800;
@@ -440,11 +450,11 @@ body {
   margin-bottom: 10px;
 }
 
-/* モード選択カード */
+/* モード選択カード（3モード横並び） */
 .mode-selector {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   margin-bottom: 11px;
 }
 
@@ -454,8 +464,8 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  padding: 9px 7px 8px;
-  border-radius: 14px;
+  padding: 8px 4px 7px;
+  border-radius: 13px;
   border: 2.5px solid #dec7a6;
   background: #f8efe0;
   color: var(--ink);
@@ -480,16 +490,22 @@ body {
   box-shadow: 0 0 0 2px rgba(217, 56, 30, 0.28), 0 4px 10px rgba(180, 30, 15, 0.2);
 }
 
+.mode-card.sukiyaki.active {
+  background: linear-gradient(180deg, #fffbeb 0%, #fde68a 100%);
+  border-color: #92400e;
+  box-shadow: 0 0 0 2px rgba(146, 64, 14, 0.28), 0 4px 10px rgba(120, 53, 15, 0.22);
+}
+
 .mode-new-pill {
   position: absolute;
   top: -8px;
-  right: 8px;
+  right: 5px;
   background: #d9381e;
   color: #fff;
-  font-size: 0.6rem;
+  font-size: 0.56rem;
   font-weight: 900;
-  letter-spacing: 0.05em;
-  padding: 1px 6px;
+  letter-spacing: 0.04em;
+  padding: 1px 5px;
   border-radius: 999px;
   border: 1.5px solid #fff8ee;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
@@ -498,41 +514,53 @@ body {
 .mode-card-top {
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: 2px;
+  white-space: nowrap;
 }
 
 .mode-emoji {
-  font-size: 1.15rem;
+  font-size: 1rem;
   line-height: 1;
 }
 
 .mode-name {
-  font-size: 0.96rem;
+  font-size: 0.82rem;
   font-weight: 900;
 }
 
 .mode-sub {
-  font-size: 0.66rem;
+  font-size: 0.6rem;
   font-weight: 700;
   color: var(--ink-muted);
-  line-height: 1.2;
+  line-height: 1.15;
+  white-space: nowrap;
 }
 
 .mode-best {
   margin-top: 2px;
-  font-size: 0.68rem;
+  font-size: 0.6rem;
   font-weight: 800;
   color: #7c4a12;
   background: rgba(255, 255, 255, 0.72);
   border: 1px solid rgba(180, 130, 70, 0.28);
   border-radius: 999px;
-  padding: 1px 8px;
+  padding: 1px 5px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .mode-card.kimchi.active .mode-best {
   color: #a61e14;
   border-color: rgba(217, 56, 30, 0.3);
+}
+
+.mode-card.sukiyaki.active .mode-best {
+  color: #78350f;
+  border-color: rgba(146, 64, 14, 0.35);
 }
 
 .rule-pills {
@@ -652,6 +680,11 @@ body {
 .result-badge-label.kimchi {
   background: #7f1410;
   color: #ffe3d8;
+}
+
+.result-badge-label.sukiyaki {
+  background: #5c280e;
+  color: #fde68a;
 }
 
 .new-best-badge {

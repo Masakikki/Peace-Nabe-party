@@ -220,5 +220,101 @@ window.NABE_CONFIG = {
         peaceExponent: 2.0,
       },
     },
+
+    sukiyaki: {
+      id: "sukiyaki",
+      name: "すき焼き",
+      icon: "🥩",
+      badgeText: "新モード",
+      subtitle: "牛肉の火入れを見極めて配れ",
+      bestScoreKey: "nabe_peace_best_sukiyaki",
+      rules: [
+        "🥩 <strong>牛肉の火入れ</strong>：生(赤)→<strong>ちょうど(茶)</strong>→固い(濃茶)！<strong>食べ頃に1人2枚</strong>！",
+        "⬜ <strong>焼き豆腐注意</strong>：速く運ぶと<strong>グシャッ</strong>と崩れる！",
+        "🥄 <strong>お玉</strong>：しらたき＆割り下を少し注ぐ！<strong>アクは右の皿</strong>へ！",
+      ],
+      ingredients: {
+        major: ["beef"],
+        normal: ["tofu", "negi", "shungiku", "shiitake"],
+        fineSubtypes: ["shirataki"],
+        coverType: null,
+        hiddenType: null,
+      },
+      // 具材の初期個数（牛肉8枚＝1人2枚目安、焼き豆腐4・ねぎ4・春菊4・しいたけ4・しらたき12・アク2）
+      counts: {
+        beef: 8,          // 牛肉（重要・箸・時間経過で3段階に火入れが進む）
+        hiddenMeat: 0,
+        tofu: 4,          // 焼き豆腐（通常・箸・速く動かすと崩れる）
+        negi: 4,          // ねぎ（通常・箸）
+        shungiku: 4,      // 春菊（通常・箸）
+        shiitake: 4,      // しいたけ（通常・箸）
+        fineMix: 12,      // 細かい具材：しらたき（お玉用・4人×3本）
+        aku: 2,           // アク（お玉でアク捨て皿へ捨てる）
+      },
+      // 牛肉の火入れ進行パラメータ（8枚すべてをちょうど段階で配り切ることが現実的に可能な長さ）
+      beefCooking: {
+        rawToPerfectSec: 4.0,     // 生(赤)→ちょうど(茶) になる秒数
+        perfectToOverSec: 21.0,   // ちょうど(茶)→固い(濃茶) になる秒数（食べ頃ウィンドウ17秒）
+        staggerMaxSec: 2.4,       // 8枚の個体差（0〜2.4秒ずらして順に色づく）
+        warnBeforeOverSec: 3.0,   // 固くなる直前の点滅ヒント秒数
+      },
+      // 鉄鍋・濃い割り下＆小皿の溶き卵カラー
+      colors: {
+        potStyle: "iron",
+        potSoupStops: ["#6e2c0e", "#4a1a07", "#260b03"],
+        bowlSoup: "rgba(92, 34, 10, 0.42)",
+        bowlSoupAku: "rgba(88, 68, 56, 0.82)",
+        ladleSoup: "rgba(102, 38, 12, 0.86)",
+        splashParticle: "#b45309",
+        bubbleRgb: "255, 224, 178",
+        steamRgb: "255, 248, 236",
+        steamCount: 12,
+        steamMaxAlpha: 0.22,
+        accentColor: "#b45309",
+        showEggWash: true,
+      },
+      // 割り下は少量のためスープ配分の比重を下げる
+      soupRule: {
+        type: "lightWarishita",
+      },
+      // 平和度＆スコア計算パラメータ
+      scoring: {
+        basePeace: 100,
+
+        // --- 4人の小皿の偏り減点 ---
+        majorImbalancePenalty: 15,   // 牛肉（1人2枚目安）：差1枚につき -15%
+        normalImbalancePenalty: 9,   // 通常具材（焼き豆腐・ねぎ・春菊・しいたけ）：差1つにつき -9%
+        fineImbalancePenalty: 3.5,   // しらたき：差1つにつき -3.5%（上限-12%）
+        fineImbalanceMaxPenalty: 12,
+
+        // --- 割り下（少量のため比重を抑える） ---
+        soupImbalanceThreshold: 0.75, // 大きな差がついた時だけ軽く減点
+        soupImbalancePenalty: 4,
+        soupImbalanceMaxPenalty: 6,
+        emptySoupPlatePenalty: 0,     // 溶き卵があるため汁なし減点なし
+
+        // --- 牛肉の火入れ評価 ---
+        rawBeefPenalty: 8,            // 生焼けのまま取り分けた：1枚 -8%
+        overcookedBeefPenalty: 6,     // 固くなってから取り分けた：1枚 -6%
+        perfectBeefScoreBonus: 300,   // ちょうど段階で取り分けた：1枚 +300pt（高評価ボーナス）
+
+        // --- ミス・放置による減点 ---
+        leftoverMajorPenalty: 10,     // 牛肉を鍋に残した（またはゴミ皿に捨てた）：1枚 -10%
+        leftoverNormalPenalty: 7,     // 通常具材を鍋に残した：1個 -7%
+        leftoverFinePenalty: 2,       // しらたきを鍋に残した：1本 -2%
+        brokenTofuPenalty: 10,        // 焼き豆腐が崩れた：1個につき -10%
+        akuInPlatePenalty: 25,        // アクをメンバーの小皿に入れた：1個につき -25%
+
+        // --- ボーナス ---
+        akuDisposedPeaceBonus: 4,     // アク捨て成功1個につき平和度回復 +4%
+        akuDisposedScoreBonus: 500,   // アク捨て成功1個につき直接スコア加算 +500pt
+
+        // --- 最終スコア計算（平和度 × タイムボーナス） ---
+        targetTimeSec: 25,
+        minClampTimeSec: 8,
+        baseTimeMultiplier: 220,
+        peaceExponent: 2.0,
+      },
+    },
   },
 };

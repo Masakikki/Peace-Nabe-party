@@ -23,8 +23,10 @@
   const startCard = startOverlay ? startOverlay.querySelector(".start-card") : null;
   const modeBtnYosenabe = document.getElementById("modeBtnYosenabe");
   const modeBtnKimchi = document.getElementById("modeBtnKimchi");
+  const modeBtnSukiyaki = document.getElementById("modeBtnSukiyaki");
   const bestScoreYosenabeEl = document.getElementById("bestScoreYosenabe");
   const bestScoreKimchiEl = document.getElementById("bestScoreKimchi");
+  const bestScoreSukiyakiEl = document.getElementById("bestScoreSukiyaki");
   const rulePillsEl = document.getElementById("rulePills");
   const startBtn = document.getElementById("startBtn");
   const resultModal = document.getElementById("resultModal");
@@ -68,7 +70,7 @@
     { x: 324, y: 476, r: 44, avatarX: 387, avatarY: 492, badgeY: 416 }, // 3: 田中（右下）
   ];
 
-  // 具材メタデータ（寄せ鍋＋キムチ鍋）
+  // 具材メタデータ（寄せ鍋＋キムチ鍋＋すき焼き）
   const ITEM_META = {
     // 寄せ鍋
     meat: { label: "肉", icon: "🥩", category: "major", grabRadius: 23, trackerCol: "#ff6b6b", trackerLabel: "肉" },
@@ -83,6 +85,9 @@
     nira: { label: "ニラ", icon: "🌿", category: "normal", grabRadius: 21, trackerCol: "#69db7c", trackerLabel: "ニ" },
     enoki: { label: "えのき", icon: "🍄", category: "normal", grabRadius: 21, trackerCol: "#fff3bf", trackerLabel: "え" },
     negi: { label: "長ねぎ", icon: "🧅", category: "normal", grabRadius: 21, trackerCol: "#b2f2bb", trackerLabel: "ね" },
+    // すき焼き
+    beef: { label: "牛肉", icon: "🥩", category: "major", grabRadius: 23, trackerCol: "#d98c4a", trackerLabel: "牛" },
+    shungiku: { label: "春菊", icon: "🌿", category: "normal", grabRadius: 22, trackerCol: "#37b24d", trackerLabel: "春" },
     // 共通
     fine: { label: "細具材", icon: "🍜", category: "fine", grabRadius: 14 },
     aku: { label: "アク", icon: "🫧", category: "aku", grabRadius: 19 },
@@ -148,6 +153,21 @@
   function isKimchiMode(modeId = currentModeId) {
     const mode = getModeCfg(modeId);
     return Boolean(mode.soupRule && mode.soupRule.type === "spiceTolerance");
+  }
+
+  function isSukiyakiMode(modeId = currentModeId) {
+    const mode = getModeCfg(modeId);
+    return Boolean(mode.beefCooking);
+  }
+
+  function getBeefDoneness(item, modeId = currentModeId) {
+    const mode = getModeCfg(modeId);
+    const bc = mode.beefCooking;
+    if (!bc) return "perfect";
+    const t = item.cookTime || 0;
+    if (t < bc.rawToPerfectSec) return "raw";
+    if (t < bc.perfectToOverSec) return "perfect";
+    return "overcooked";
   }
 
   function getSoupTargetRange(bowl, modeId = currentModeId) {
@@ -220,28 +240,39 @@
     if (bestScoreKimchiEl) {
       bestScoreKimchiEl.textContent = formatBestText(loadBestScore("kimchi"));
     }
+    if (bestScoreSukiyakiEl) {
+      bestScoreSukiyakiEl.textContent = formatBestText(loadBestScore("sukiyaki"));
+    }
   }
 
   function updateModeUI() {
     const mode = getModeCfg();
-    const kimchi = mode.id === "kimchi";
+    const isYose = mode.id === "yosenabe";
+    const isKimchi = mode.id === "kimchi";
+    const isSuki = mode.id === "sukiyaki";
 
     if (brandIcon) brandIcon.textContent = mode.icon;
     if (headerModeTag) {
       headerModeTag.textContent = mode.name;
-      headerModeTag.classList.toggle("kimchi", kimchi);
+      headerModeTag.classList.toggle("kimchi", isKimchi);
+      headerModeTag.classList.toggle("sukiyaki", isSuki);
     }
 
     if (modeBtnYosenabe) {
-      modeBtnYosenabe.classList.toggle("active", !kimchi);
-      modeBtnYosenabe.setAttribute("aria-checked", String(!kimchi));
+      modeBtnYosenabe.classList.toggle("active", isYose);
+      modeBtnYosenabe.setAttribute("aria-checked", String(isYose));
     }
     if (modeBtnKimchi) {
-      modeBtnKimchi.classList.toggle("active", kimchi);
-      modeBtnKimchi.setAttribute("aria-checked", String(kimchi));
+      modeBtnKimchi.classList.toggle("active", isKimchi);
+      modeBtnKimchi.setAttribute("aria-checked", String(isKimchi));
+    }
+    if (modeBtnSukiyaki) {
+      modeBtnSukiyaki.classList.toggle("active", isSuki);
+      modeBtnSukiyaki.setAttribute("aria-checked", String(isSuki));
     }
     if (startCard) {
-      startCard.classList.toggle("kimchi-mode", kimchi);
+      startCard.classList.toggle("kimchi-mode", isKimchi);
+      startCard.classList.toggle("sukiyaki-mode", isSuki);
     }
 
     if (rulePillsEl && Array.isArray(mode.rules)) {
@@ -251,7 +282,11 @@
     }
 
     if (startBtn) {
-      startBtn.textContent = kimchi ? "🌶️ キムチ鍋で開始！" : "🔥 寄せ鍋で開始！";
+      startBtn.textContent = isSuki
+        ? "🥩 すき焼きで開始！"
+        : isKimchi
+        ? "🌶️ キムチ鍋で開始！"
+        : "🔥 寄せ鍋で開始！";
     }
 
     updateBestScoreDisplays();
@@ -384,8 +419,9 @@
         avatarX: pos.avatarX,
         avatarY: pos.avatarY,
         badgeY: pos.badgeY,
-        soup: 0, // 杯単位（寄せ鍋目安 1.0杯／キムチ鍋は耐性別適量）
+        soup: 0, // 杯単位（寄せ鍋目安 1.0杯／キムチ鍋は耐性別適量／すき焼きは少量割り下）
         spiceTolerance: tolerances ? tolerances[idx] : null,
+        beefDoneness: { raw: 0, perfect: 0, overcooked: 0 },
         akuCount: 0,
         bounce: 0,
         speech: "",
@@ -398,7 +434,7 @@
     items = [];
     let nextId = 1;
 
-    // 1. 細かい具材（寄せ鍋：もやし・春雨・マロニー／キムチ鍋：春雨・もやし）
+    // 1. 細かい具材（寄せ鍋：もやし・春雨・マロニー／キムチ鍋：春雨・もやし／すき焼き：しらたき）
     const fineSubtypes = mode.ingredients.fineSubtypes;
     for (let i = 0; i < counts.fineMix; i++) {
       const p = randomPointInPot(0.84);
@@ -419,8 +455,8 @@
     }
 
     // 2. 固形具材の初期位置を作成（重なり用カバー具材以外の座標を分散生成）
-    const coverTotal = counts[coverType] || 0;
-    const hiddenTotal = counts[hiddenType] || 0;
+    const coverTotal = coverType ? counts[coverType] || 0 : 0;
+    const hiddenTotal = hiddenType ? counts[hiddenType] || 0 : 0;
     const coverCount = Math.min(counts.hiddenMeat || 0, coverTotal, hiddenTotal);
     const freeCoverCount = Math.max(0, coverTotal - coverCount);
 
@@ -500,6 +536,16 @@
     for (const type of solidTypes) {
       if (type === hiddenType || type === coverType) continue;
       const num = counts[type] || 0;
+      // すき焼き牛肉：8枚を少しずつずらして順に色づくよう初期cookTimeオフセットを割り当て（開始時点は全枚「生」）
+      const beefOffsets =
+        type === "beef" && mode.beefCooking
+          ? shuffleArray(
+              Array.from({ length: num }, (_, idx) =>
+                num > 1 ? (idx / (num - 1)) * (mode.beefCooking.staggerMaxSec || 0) : 0
+              )
+            )
+          : null;
+
       for (let i = 0; i < num; i++) {
         const p = solidPts[ptIdx++];
         const base = {
@@ -507,12 +553,12 @@
           type,
           x: p.x,
           y: p.y,
-          vx: type === "tofu" ? randRange(-3, 3) : randRange(-4, 4),
-          vy: type === "tofu" ? randRange(-3, 3) : randRange(-4, 4),
+          vx: type === "tofu" ? randRange(-3, 3) : type === "beef" ? randRange(-2.5, 2.5) : randRange(-4, 4),
+          vy: type === "tofu" ? randRange(-3, 3) : type === "beef" ? randRange(-2.5, 2.5) : randRange(-4, 4),
           angle:
             type === "tofu"
               ? randRange(-0.25, 0.25)
-              : type === "shiitake" || type === "negi" || type === "nira"
+              : type === "shiitake" || type === "negi" || type === "nira" || type === "beef" || type === "shungiku"
               ? randRange(-0.4, 0.4)
               : randRange(0, Math.PI * 2),
           state: "pot",
@@ -524,6 +570,10 @@
           base.stress = 0;
           base.broken = false;
           base.wobbleOffset = 0;
+        }
+        if (type === "beef") {
+          base.cookTime = beefOffsets ? beefOffsets[i] : 0;
+          base.doneness = getBeefDoneness(base, mode.id);
         }
         items.push(base);
       }
@@ -749,6 +799,7 @@
 
   function isCoveredByCover(hiddenItem) {
     const coverType = getModeCfg().ingredients.coverType;
+    if (!coverType) return false;
     for (const it of items) {
       if (it.type === coverType && it.state === "pot") {
         const d = Math.hypot(hiddenItem.x - it.x, hiddenItem.y - it.y);
@@ -762,6 +813,7 @@
 
   function updateSubmergedMeats() {
     const hiddenType = getModeCfg().ingredients.hiddenType;
+    if (!hiddenType) return;
     for (const it of items) {
       if (it.type === hiddenType && it.state === "pot") {
         it.submerged = isCoveredByCover(it);
@@ -811,12 +863,14 @@
     // 鍋の中で重なっているカバー具材（白菜／キムチ）があるか確認（沈んだ肉より上を優先して掴む）
     let coveringItem = null;
     let coveringDist = Infinity;
-    for (const it of items) {
-      if (it.state === "pot" && it.type === coverType) {
-        const d = Math.hypot(x - it.x, y - it.y);
-        if (d <= ITEM_META[coverType].grabRadius + 6 && d < coveringDist) {
-          coveringDist = d;
-          coveringItem = it;
+    if (coverType) {
+      for (const it of items) {
+        if (it.state === "pot" && it.type === coverType) {
+          const d = Math.hypot(x - it.x, y - it.y);
+          if (d <= ITEM_META[coverType].grabRadius + 6 && d < coveringDist) {
+            coveringDist = d;
+            coveringItem = it;
+          }
         }
       }
     }
@@ -824,7 +878,10 @@
     // 箸で掴める固形具材を探す
     let bestItem = null;
     let bestScore = Infinity;
-    const grabOrder = [coverType, ...getAllSolidTypes(mode).filter((t) => t !== coverType)];
+    const allSolids = getAllSolidTypes(mode);
+    const grabOrder = coverType
+      ? [coverType, ...allSolids.filter((t) => t !== coverType)]
+      : allSolids;
 
     for (const it of items) {
       if (it.state !== "pot") continue;
@@ -833,11 +890,11 @@
       const d = Math.hypot(x - it.x, y - it.y);
       if (d <= meta.grabRadius + 8) {
         // カバー具材の下に沈んでいる肉は、上に被さっている具材が指の下にある間はカバーを優先
-        if (it.type === hiddenType && it.submerged && coveringItem && coveringDist < 24) {
+        if (hiddenType && it.type === hiddenType && it.submerged && coveringItem && coveringDist < 24) {
           continue;
         }
         // 表面にあるカバー具材は少し掴みやすく優先補正
-        const effectiveDist = it.type === coverType ? d - 3 : d;
+        const effectiveDist = coverType && it.type === coverType ? d - 3 : d;
         if (effectiveDist < bestScore) {
           bestScore = effectiveDist;
           bestItem = it;
@@ -1059,6 +1116,12 @@
             setMemberSpeech(targetBowl, "もっと辛いのちょうだい🌶️", 1.4);
           }
         }
+      } else if (isSukiyakiMode()) {
+        if (targetBowl.soup > 1.4) {
+          setMemberSpeech(targetBowl, "割り下たっぷり💦", 1.3);
+        } else {
+          setMemberSpeech(targetBowl, "割り下じゅわ〜✨", 1.1);
+        }
       } else if (targetBowl.soup > 1.75) {
         setMemberSpeech(targetBowl, "汁タプタプ…💦", 1.4);
       } else {
@@ -1124,6 +1187,12 @@
         bowl.brokenTofuInBowl += 1;
       }
     }
+    if (item.type === "beef") {
+      item.doneness = getBeefDoneness(item);
+      if (bowl.beefDoneness && item.doneness in bowl.beefDoneness) {
+        bowl.beefDoneness[item.doneness] += 1;
+      }
+    }
 
     // 皿の中で見やすい位置に配置
     const typeAngleMap = {
@@ -1138,6 +1207,8 @@
       nira: -1.45,
       enoki: 2.2,
       negi: 3.0,
+      beef: -1.9,
+      shungiku: -0.6,
       fine: randRange(0, Math.PI * 2),
     };
     const baseAngle = typeAngleMap[item.type] ?? randRange(0, Math.PI * 2);
@@ -1197,6 +1268,36 @@
       }
     } else if (item.type === "nira" && bowl.counts.nira === 1) {
       setMemberSpeech(bowl, "ニラいい香り🌿", 1.0);
+    } else if (item.type === "beef") {
+      if (item.doneness === "raw") {
+        setMemberSpeech(bowl, "まだ赤いよ！？😱", 1.7);
+        SFX.playReject();
+        spawnBurst(bowl.x, bowl.y, "#ff4d5a", 8, 85);
+        addFloatingText(bowl.x, bowl.y - 24, "生焼け！", "#ff8787", 13);
+      } else if (item.doneness === "overcooked") {
+        setMemberSpeech(bowl, "肉カタッ…😬", 1.7);
+        SFX.playReject();
+        spawnBurst(bowl.x, bowl.y, "#6e4736", 8, 80);
+        addFloatingText(bowl.x, bowl.y - 24, "固い！", "#e2cfc3", 13);
+      } else {
+        // ちょうど段階（高評価）
+        spawnBurst(bowl.x, bowl.y, "#ffd43b", 10, 95);
+        addFloatingText(bowl.x, bowl.y - 24, "✨食べ頃！", "#ffe066", 13);
+        if (bowl.counts.beef >= 3) {
+          setMemberSpeech(bowl, "肉3枚目！？🤤", 1.5);
+          bowls.forEach((other) => {
+            if (other.id !== bowl.id && (other.counts.beef || 0) === 0) {
+              setMemberSpeech(other, "おい牛肉の偏り！😠", 1.7);
+            }
+          });
+        } else if (bowl.counts.beef === 2) {
+          setMemberSpeech(bowl, "極上2枚目！🤤", 1.4);
+        } else {
+          setMemberSpeech(bowl, "今が食べ頃！✨", 1.3);
+        }
+      }
+    } else if (item.type === "shungiku" && bowl.counts.shungiku === 1) {
+      setMemberSpeech(bowl, "春菊いい香り🌿", 1.0);
     }
   }
 
@@ -1210,9 +1311,11 @@
     ).length;
 
     const remainingAllPot = items.filter((it) => it.state === "pot").length;
-    // 寄せ鍋は従来通り全員0.2杯以上、キムチ鍋は全員が自分の適量下限以上（好きな人に2杯目を注ぐ前に終わらないよう配慮）
+    // 寄せ鍋：従来通り全員0.2杯以上／キムチ鍋：全員が適量下限以上／すき焼き：割り下は少量のため必須にしない
     const allHaveSoup = isKimchiMode()
       ? bowls.every((b) => b.soup >= getSoupTargetRange(b).min)
+      : isSukiyakiMode()
+      ? true
       : bowls.every((b) => b.soup >= 0.2);
 
     // 固形具材をすべて配り終えたら完了ボタンを光らせる
@@ -1272,7 +1375,7 @@
     for (const it of items) {
       it.bobPhase += dt * 2.6;
       if (it.state === "pot") {
-        if (it.type === coverType && it.coveringMeatId) {
+        if (coverType && it.type === coverType && it.coveringMeatId) {
           const targetMeat = items.find((m) => m.id === it.coveringMeatId && m.state === "pot");
           if (targetMeat) {
             it.x = targetMeat.x + it.coverOffX;
@@ -1313,6 +1416,25 @@
     // タイマー進行
     elapsedSec += dt;
     timerText.textContent = elapsedSec.toFixed(2).padStart(5, "0");
+
+    // すき焼きモード：鍋の中の牛肉の火入れ進行（生→ちょうど→固い）
+    if (isSukiyakiMode()) {
+      for (const it of items) {
+        if (it.type === "beef" && it.state === "pot") {
+          const prev = it.doneness;
+          it.cookTime = (it.cookTime || 0) + dt;
+          const next = getBeefDoneness(it);
+          if (next !== prev) {
+            it.doneness = next;
+            if (next === "perfect") {
+              spawnBurst(it.x, it.y, "#ffe066", 6, 45);
+            } else if (next === "overcooked") {
+              spawnBurst(it.x, it.y, "#5c3422", 6, 40);
+            }
+          }
+        }
+      }
+    }
 
     // 自動完了カウントダウン
     if (autoFinishTimer > 0) {
@@ -1402,6 +1524,31 @@
     if (bowl.akuCount > 0) return "sick"; // アク混入で青ざめ
 
     const mode = getModeCfg();
+
+    if (isSukiyakiMode()) {
+      const maxBeef = Math.max(...bowls.map((b) => b.counts.beef || 0));
+      const beefInPot = items.filter((it) => it.state === "pot" && it.type === "beef").length;
+      const myBeef = bowl.counts.beef || 0;
+      if ((maxBeef >= 3 && myBeef === 0) || (beefInPot === 0 && maxBeef >= 1 && myBeef === 0)) {
+        return "angry";
+      }
+      const badBeef = (bowl.beefDoneness.raw || 0) + (bowl.beefDoneness.overcooked || 0);
+      if (badBeef > 0 && (bowl.beefDoneness.perfect || 0) === 0) {
+        return "unhappy";
+      }
+      if (bowl.brokenTofuInBowl > 0 && myBeef === 0) {
+        return "unhappy";
+      }
+      const totalMain = getAllSolidTypes(mode).reduce((s, t) => s + (bowl.counts[t] || 0), 0);
+      if ((bowl.beefDoneness.perfect || 0) >= 2 && badBeef === 0) {
+        return "ecstatic";
+      }
+      if ((bowl.beefDoneness.perfect || 0) >= 1 || totalMain >= 2) {
+        return "happy";
+      }
+      return "neutral";
+    }
+
     const [majorA, majorB] = mode.ingredients.major;
 
     const maxA = Math.max(...bowls.map((b) => b.counts[majorA] || 0));
@@ -1538,6 +1685,19 @@
         peace -= soupTargetPenalty;
         tags.push({ text: `辛さ(スープ)適量ズレ -${soupTargetPenalty}%`, good: false });
       }
+    } else if (isSukiyakiMode()) {
+      // すき焼き：割り下は少量のためスープ配分の比重を抑える（空皿減点なし・大きな偏りのみ軽く減点）
+      const threshold = SC.soupImbalanceThreshold ?? 0.75;
+      if (soupDiff >= threshold) {
+        const p = Math.min(
+          SC.soupImbalanceMaxPenalty,
+          Math.round((soupDiff - 0.5) * SC.soupImbalancePenalty)
+        );
+        if (p > 0) {
+          peace -= p;
+          tags.push({ text: `割り下の偏り -${p}%`, good: false });
+        }
+      }
     } else {
       // 寄せ鍋：従来スコア式を完全維持
       if (soupDiff >= 0.35) {
@@ -1591,7 +1751,38 @@
       tags.push({ text: `アク混入×${totalAkuInPlates} -${p}%`, good: false });
     }
 
+    // 7.5 すき焼き専用：牛肉の火入れ評価（生焼け・固い肉は減点、ちょうど段階は高評価ボーナス）
     const kimchiMode = isKimchiMode();
+    const sukiyakiMode = isSukiyakiMode();
+    let rawBeefCount = 0;
+    let perfectBeefCount = 0;
+    let overcookedBeefCount = 0;
+
+    if (sukiyakiMode) {
+      const servedBeefs = items.filter((it) => it.type === "beef" && it.state === "bowl");
+      servedBeefs.forEach((it) => {
+        if (it.doneness === "raw") rawBeefCount += 1;
+        else if (it.doneness === "overcooked") overcookedBeefCount += 1;
+        else perfectBeefCount += 1;
+      });
+      if (rawBeefCount > 0) {
+        const p = rawBeefCount * SC.rawBeefPenalty;
+        peace -= p;
+        tags.push({ text: `生焼け×${rawBeefCount} -${p}%`, good: false });
+      }
+      if (overcookedBeefCount > 0) {
+        const p = overcookedBeefCount * SC.overcookedBeefPenalty;
+        peace -= p;
+        tags.push({ text: `固くなった肉×${overcookedBeefCount} -${p}%`, good: false });
+      }
+      if (perfectBeefCount > 0) {
+        tags.push({
+          text: `🥩食べ頃牛肉×${perfectBeefCount} (+${perfectBeefCount * SC.perfectBeefScoreBonus}pt)`,
+          good: true,
+        });
+      }
+    }
+
     const hasAnyPenalty = tags.some((t) => !t.good);
     const hasSoupOutOfRange = kimchiMode && totalSoupDeviation > 1e-6;
 
@@ -1605,16 +1796,25 @@
       });
     }
 
-    // キムチ鍋モードでは、減点（またはスープ適量範囲外）がある場合にアクボーナスで100%へ戻らないよう上限99%に抑える
-    const maxPeaceCap = kimchiMode && (hasAnyPenalty || hasSoupOutOfRange) ? 99 : 100;
+    // キムチ鍋・すき焼きモードでは、減点（またはスープ適量範囲外）がある場合にアクボーナスで100%へ戻らないよう上限99%に抑える
+    const maxPeaceCap =
+      (kimchiMode && (hasAnyPenalty || hasSoupOutOfRange)) || (sukiyakiMode && hasAnyPenalty)
+        ? 99
+        : 100;
     peace = Math.max(0, Math.min(maxPeaceCap, Math.round(peace)));
 
     const isPerfect = kimchiMode
       ? !hasAnyPenalty && !hasSoupOutOfRange && peace === 100
+      : sukiyakiMode
+      ? !hasAnyPenalty && peace === 100 && rawBeefCount === 0 && overcookedBeefCount === 0
       : tags.length === 0 || (tags.every((t) => t.good) && peace === 100);
     if (isPerfect) {
       tags.unshift({
-        text: kimchiMode ? "🎉 辛さも具材もパーフェクト！" : "🎉 完全均等パーフェクト！",
+        text: sukiyakiMode
+          ? "🎉 完璧な火入れ＆取り分け！"
+          : kimchiMode
+          ? "🎉 辛さも具材もパーフェクト！"
+          : "🎉 完全均等パーフェクト！",
         good: true,
       });
     }
@@ -1626,7 +1826,9 @@
     const peaceWeight = Math.pow(peace / 100, SC.peaceExponent - 1);
     const baseScore = Math.round(peace * peaceWeight * timeBonus);
     const akuBonusScore = peace > 0 ? disposedAkuCount * SC.akuDisposedScoreBonus : 0;
-    const finalScore = baseScore + akuBonusScore;
+    const beefBonusScore =
+      sukiyakiMode && peace > 0 ? perfectBeefCount * (SC.perfectBeefScoreBonus || 0) : 0;
+    const finalScore = baseScore + akuBonusScore + beefBonusScore;
 
     // モード別ベストスコアの保存と更新
     const { bestScore, isNewBest } = saveBestScore(mode.id, finalScore);
@@ -1644,6 +1846,17 @@
           soupTargetPenalty,
           totalSoupDeviation,
           hasSoupOutOfRange,
+        })
+      : sukiyakiMode
+      ? determineSukiyakiEnding({
+          peace,
+          hasAnyPenalty,
+          totalAkuInPlates,
+          beefDiff: majorDiffs.beef || 0,
+          brokenTofuCount,
+          rawBeefCount,
+          perfectBeefCount,
+          overcookedBeefCount,
         })
       : determineEnding({
           peace,
@@ -1916,6 +2129,138 @@
     };
   }
 
+  function determineSukiyakiEnding(stats) {
+    const {
+      peace,
+      hasAnyPenalty,
+      totalAkuInPlates,
+      beefDiff,
+      brokenTofuCount,
+      rawBeefCount,
+      overcookedBeefCount,
+    } = stats;
+
+    const beefZeroVictim = bowls.find((b) => (b.counts.beef || 0) === 0);
+    const hasCookMistake = rawBeefCount > 0 || overcookedBeefCount > 0;
+
+    // 平和度100%（減点0・全牛肉食べ頃・重大トラブルなし）
+    if (
+      peace === 100 &&
+      !hasAnyPenalty &&
+      totalAkuInPlates === 0 &&
+      !beefZeroVictim &&
+      !hasCookMistake
+    ) {
+      return {
+        title: "『極上のすき焼き奉行』",
+        message: "全8枚が最高の火入れ！溶き卵に絡めて全員が笑顔で完食しました！",
+      };
+    }
+
+    const issues = [];
+
+    if (totalAkuInPlates > 0) {
+      const akuVictim = [...bowls].sort((a, b) => b.akuCount - a.akuCount)[0];
+      issues.push({
+        severity: totalAkuInPlates * 38,
+        title: "『闇鍋パーティー』",
+        message: `${akuVictim.name}がアクを食べてしまい空気が凍りつきました。`,
+      });
+    }
+
+    if (beefDiff > 0 || beefZeroVictim) {
+      const victim =
+        beefZeroVictim ||
+        [...bowls].sort((a, b) => (a.counts.beef || 0) - (b.counts.beef || 0))[0];
+      const victimMsg = beefZeroVictim
+        ? `${victim.name}が牛肉を1枚も食べられず無言で帰宅しました。`
+        : `${victim.name}が牛肉の枚数格差に気づき無言で帰宅しました。`;
+      issues.push({
+        severity: (beefZeroVictim ? 32 : 14) + beefDiff * 18,
+        title: "『肉の恨みは恐ろしい』",
+        message: victimMsg,
+      });
+    }
+
+    if (brokenTofuCount >= 2) {
+      issues.push({
+        severity: brokenTofuCount * 17,
+        title: "『粉々マエストロ』",
+        message: "焼き豆腐がすべて崩れてしまい、誰からも箸が伸びません。",
+      });
+    }
+
+    if (rawBeefCount >= 2) {
+      issues.push({
+        severity: rawBeefCount * 14,
+        title: "『生焼けチャレンジャー』",
+        message: "まだ赤い牛肉がいくつも配られ、全員がお腹を心配しています。",
+      });
+    }
+
+    if (overcookedBeefCount >= 2) {
+      issues.push({
+        severity: overcookedBeefCount * 12,
+        title: "『カチカチすき焼き奉行』",
+        message: "火を通しすぎた牛肉が固くなってしまい、噛み切るのに必死です。",
+      });
+    }
+
+    if (issues.length > 0) {
+      issues.sort((a, b) => b.severity - a.severity);
+      return {
+        title: issues[0].title,
+        message: issues[0].message,
+      };
+    }
+
+    // 平和度95〜99%（重大トラブルなし）
+    if (peace >= 95) {
+      return {
+        title: "『ほぼ完璧なすき焼き奉行』",
+        message: hasCookMistake
+          ? "あと一歩で極上！わずかな火入れの差も溶き卵で美味しくいただきました！"
+          : "牛肉の火入れは極上！あと一歩で伝説のすき焼き奉行でした！",
+      };
+    }
+
+    // 平和度90〜94%
+    if (peace >= 90) {
+      return {
+        title: "『まあまあ平和なすき焼き』",
+        message: hasCookMistake
+          ? "火入れに少しムラがありましたが、溶き卵の力で乗り切りました。"
+          : "微妙な空気を甘辛い割り下と溶き卵で乗り切りました。",
+      };
+    }
+
+    if (brokenTofuCount === 1 && peace < 80) {
+      return {
+        title: "『粉々マエストロ』",
+        message: "焼き豆腐が崩れてしまい、微妙な空気が流れています。",
+      };
+    }
+
+    if (rawBeefCount > 0) {
+      return {
+        title: "『生焼けチャレンジャー』",
+        message: "少し生焼けの牛肉が混ざってしまい、静かな緊張感が漂っています。",
+      };
+    }
+
+    if (overcookedBeefCount > 0) {
+      return {
+        title: "『カチカチすき焼き奉行』",
+        message: "少し煮詰まりすぎて牛肉が固くなってしまいました。",
+      };
+    }
+
+    return {
+      title: "『まあまあ平和なすき焼き』",
+      message: "微妙な空気を溶き卵の力でなんとか乗り切りました。",
+    };
+  }
+
   function soupLabelText(soupVal) {
     if (soupVal < 0.15) return "カラカラ🏜️";
     if (soupVal < 0.55) return "少なめ";
@@ -1932,6 +2277,17 @@
     return bowl.spiceTolerance === 3 ? "この辛さ！🌶️" : "適量✨";
   }
 
+  function sukiyakiBeefSummaryText(bowl) {
+    const d = bowl.beefDoneness || { raw: 0, perfect: 0, overcooked: 0 };
+    const total = (bowl.counts.beef || 0);
+    if (total === 0) return "牛肉なし😱";
+    const parts = [];
+    if (d.perfect > 0) parts.push(`食べ頃${d.perfect}✨`);
+    if (d.raw > 0) parts.push(`生${d.raw}🔴`);
+    if (d.overcooked > 0) parts.push(`固${d.overcooked}🟤`);
+    return parts.join("・");
+  }
+
   function moodEmojiForResult(bowl) {
     if (bowl.akuCount > 0) return "🤢";
     if (isKimchiMode()) {
@@ -1942,6 +2298,13 @@
       if (st.status !== "ok") return "😅";
       return "😊";
     }
+    if (isSukiyakiMode()) {
+      const d = bowl.beefDoneness || { raw: 0, perfect: 0, overcooked: 0 };
+      if ((bowl.counts.beef || 0) === 0) return "😠";
+      if (d.raw > 0 || d.overcooked > 0) return "😅";
+      if (bowl.brokenTofuInBowl > 0) return "😐";
+      return "😊";
+    }
     if (bowl.counts.meat === 0 || bowl.counts.shrimp === 0) return "😠";
     if (bowl.brokenTofuInBowl > 0) return "😐";
     if (bowl.soup < 0.15 || bowl.soup > 1.6) return "😅";
@@ -1950,9 +2313,11 @@
 
   function renderResultModal(summary, tags) {
     const kimchi = summary.modeId === "kimchi";
+    const sukiyaki = summary.modeId === "sukiyaki";
     if (resultModeBadge) {
       resultModeBadge.textContent = `${summary.modeIcon} ${summary.modeName}｜鍋パの結末`;
       resultModeBadge.classList.toggle("kimchi", kimchi);
+      resultModeBadge.classList.toggle("sukiyaki", sukiyaki);
     }
     if (newBestBadge) {
       newBestBadge.classList.toggle("hidden", !summary.isNewBest);
@@ -1969,7 +2334,7 @@
 
     // 内訳タグ
     resBreakdown.innerHTML = "";
-    tags.slice(0, 5).forEach((t) => {
+    tags.slice(0, 6).forEach((t) => {
       const span = document.createElement("span");
       span.className = `b-tag ${t.good ? "good" : "bad"}`;
       span.textContent = t.text;
@@ -1998,6 +2363,19 @@
           </div>
           <div class="member-soup-line">
             汁：${kimchiSoupLabelText(b)} (${st.soup.toFixed(2)}杯 / 適量${range.min}〜${range.max})
+          </div>
+        `;
+      } else if (sukiyaki) {
+        card.innerHTML = `
+          <div class="member-card-head">
+            <span>${b.name}の小皿 🥚</span>
+            <span>${emoji}</span>
+          </div>
+          <div class="member-items-line">
+            🥩${b.counts.beef || 0} ⬜${b.counts.tofu || 0} 🧅${b.counts.negi || 0} 🌿${b.counts.shungiku || 0} 🍄${b.counts.shiitake || 0} 🍜${b.counts.fine || 0}${akuBadge}
+          </div>
+          <div class="member-soup-line">
+            火入れ：${sukiyakiBeefSummaryText(b)}
           </div>
         `;
       } else {
@@ -2214,6 +2592,30 @@
     ctx.arc(0, 0, b.r - 6, 0, Math.PI * 2);
     ctx.stroke();
 
+    // すき焼きモード：各メンバーの小皿に溶き卵（卵液）を常時表示（見た目演出のみ・スコア無影響）
+    if (mode.colors.showEggWash) {
+      const eggR = b.r - 11;
+      const eggGrad = ctx.createRadialGradient(-5, -5, 3, 0, 0, eggR);
+      eggGrad.addColorStop(0, "#ffe066");
+      eggGrad.addColorStop(0.65, "#fab005");
+      eggGrad.addColorStop(1, "#e69500");
+      ctx.fillStyle = eggGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, eggR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 溶き卵の白身マーブル＆ツヤ
+      ctx.strokeStyle = "rgba(255, 252, 230, 0.65)";
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(0, 0, eggR * 0.62, -2.5, -0.9);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(2, 3, eggR * 0.36, 0.4, 2.0);
+      ctx.stroke();
+    }
+
     // 小皿の中のスープ描画
     if (b.soup > 0.02) {
       const soupFillRatio = Math.min(1.0, b.soup / 1.35);
@@ -2419,27 +2821,43 @@
     ctx.fill();
     ctx.stroke();
 
-    // 6つの固形具材ドット＋右端に汁バー
+    // 固形具材ドット＋右端に汁バー
     const solidTypes = getAllSolidTypes(mode);
     const keys = solidTypes.map((k) => ({
       k,
       col: ITEM_META[k].trackerCol,
       label: ITEM_META[k].trackerLabel,
+      target: k === "beef" ? 2 : 1,
     }));
 
+    const startX = keys.length === 5 ? cx - 46 : cx - 49;
+    const stepX = keys.length === 5 ? 16.5 : 14;
+
     keys.forEach((entry, i) => {
-      const ix = cx - 49 + i * 14;
+      const ix = startX + i * stepX;
       const cnt = b.counts[entry.k] || 0;
       ctx.beginPath();
       ctx.arc(ix, cy, 5.8, 0, Math.PI * 2);
       if (cnt === 0) {
         ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
         ctx.fill();
-      } else if (cnt === 1) {
+      } else if (cnt < entry.target) {
+        // 牛肉1枚目（目標2枚まであと1枚）
         ctx.fillStyle = entry.col;
         ctx.fill();
+        ctx.strokeStyle = "#ffd43b";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else if (cnt === entry.target) {
+        ctx.fillStyle = entry.col;
+        ctx.fill();
+        if (entry.target > 1) {
+          ctx.strokeStyle = "#51cf66";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
       } else {
-        // 2個以上入っている（偏り注意！）は赤枠強調
+        // 目標超過（偏り注意！）は赤枠強調
         ctx.fillStyle = entry.col;
         ctx.fill();
         ctx.strokeStyle = "#ff2b2b";
@@ -2451,7 +2869,13 @@
       ctx.font = "900 7.5px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(cnt > 1 ? String(cnt) : entry.label, ix, cy + 0.5);
+      const txt =
+        entry.target > 1 && cnt > 0
+          ? String(cnt)
+          : cnt > 1
+          ? String(cnt)
+          : entry.label;
+      ctx.fillText(txt, ix, cy + 0.5);
     });
 
     // 右側：スープ量ゲージ
@@ -2494,6 +2918,14 @@
       ctx.moveTo(zEnd, cy - gh / 2 - 1);
       ctx.lineTo(zEnd, cy + gh / 2 + 1);
       ctx.stroke();
+    } else if (isSukiyakiMode()) {
+      // すき焼き：割り下は少量でOKのため控えめ表示
+      const fillRatio = Math.min(1, b.soup / 1.1);
+      if (fillRatio > 0.02) {
+        ctx.fillStyle = "#c87a3b";
+        roundRect(ctx, gx, cy - gh / 2, Math.max(3, gw * fillRatio), gh, 3);
+        ctx.fill();
+      }
     } else {
       // 寄せ鍋：従来通り（目安1.0杯で満タン、多すぎると水色）
       const fillRatio = Math.min(1, b.soup / 1.1);
@@ -2568,6 +3000,7 @@
   function drawPotBase() {
     const mode = getModeCfg();
     const stops = mode.colors.potSoupStops;
+    const isIron = mode.colors.potStyle === "iron";
 
     ctx.save();
     ctx.translate(POT.x, POT.y);
@@ -2578,35 +3011,51 @@
     ctx.arc(4, 8, POT.outerR + 4, 0, Math.PI * 2);
     ctx.fill();
 
-    // 土鍋の左右の取っ手（耳）
-    ctx.fillStyle = "#2b211c";
-    ctx.strokeStyle = "#17110e";
-    ctx.lineWidth = 3;
-    [-1, 1].forEach((dir) => {
-      ctx.beginPath();
-      roundRect(ctx, dir * (POT.outerR - 6) - (dir < 0 ? 16 : 0), -26, 16, 52, 7);
-      ctx.fill();
-      ctx.stroke();
-    });
+    // 鍋の左右の取っ手（鉄鍋は丸型リング耳／土鍋は従来耳）
+    if (isIron) {
+      ctx.strokeStyle = "#2b2f33";
+      ctx.lineWidth = 6;
+      [-1, 1].forEach((dir) => {
+        ctx.beginPath();
+        ctx.arc(dir * (POT.outerR + 2), 0, 14, dir > 0 ? -Math.PI * 0.55 : Math.PI * 0.45, dir > 0 ? Math.PI * 0.55 : Math.PI * 1.55);
+        ctx.stroke();
+      });
+    } else {
+      ctx.fillStyle = "#2b211c";
+      ctx.strokeStyle = "#17110e";
+      ctx.lineWidth = 3;
+      [-1, 1].forEach((dir) => {
+        ctx.beginPath();
+        roundRect(ctx, dir * (POT.outerR - 6) - (dir < 0 ? 16 : 0), -26, 16, 52, 7);
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
 
-    // 土鍋の黒い厚縁
+    // 鍋の外縁
     const rimGrad = ctx.createRadialGradient(-25, -25, POT.innerR * 0.8, 0, 0, POT.outerR);
-    rimGrad.addColorStop(0, "#4a3b32");
-    rimGrad.addColorStop(0.6, "#2c221d");
-    rimGrad.addColorStop(1, "#18120f");
+    if (isIron) {
+      rimGrad.addColorStop(0, "#495057");
+      rimGrad.addColorStop(0.55, "#212529");
+      rimGrad.addColorStop(1, "#0b0d0f");
+    } else {
+      rimGrad.addColorStop(0, "#4a3b32");
+      rimGrad.addColorStop(0.6, "#2c221d");
+      rimGrad.addColorStop(1, "#18120f");
+    }
     ctx.fillStyle = rimGrad;
     ctx.beginPath();
     ctx.arc(0, 0, POT.outerR, 0, Math.PI * 2);
     ctx.fill();
 
-    // 内側の土鍋陶器色リング
-    ctx.strokeStyle = "#c9b194";
-    ctx.lineWidth = 4;
+    // 内側リング（鉄鍋は金属光沢／土鍋は陶器色）
+    ctx.strokeStyle = isIron ? "#6c757d" : "#c9b194";
+    ctx.lineWidth = isIron ? 3 : 4;
     ctx.beginPath();
     ctx.arc(0, 0, POT.innerR + 2, 0, Math.PI * 2);
     ctx.stroke();
 
-    // モード別スープ（寄せ鍋：黄金だし／キムチ鍋：濃い赤スープ）
+    // モード別スープ（寄せ鍋：黄金だし／キムチ鍋：濃い赤スープ／すき焼き：濃い割り下）
     const soupGrad = ctx.createRadialGradient(-18, -18, 12, 0, 0, POT.innerR);
     soupGrad.addColorStop(0, stops[0]);
     soupGrad.addColorStop(0.65, stops[1]);
@@ -2617,6 +3066,43 @@
     ctx.fill();
 
     ctx.restore();
+
+    // すき焼きモード：鍋上中央の空きスペースに牛肉3段階ガイドを常時表示
+    if (isSukiyakiMode()) {
+      ctx.save();
+      const lx = 210;
+      const ly = 132;
+      const lw = 98;
+      const lh = 20;
+      ctx.fillStyle = "rgba(22, 11, 6, 0.86)";
+      ctx.strokeStyle = "rgba(255, 212, 59, 0.45)";
+      ctx.lineWidth = 1.2;
+      roundRect(ctx, lx - lw / 2, ly - lh / 2, lw, lh, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      const steps = [
+        { x: lx - 34, fill: "#ef3b4a", stroke: "#ff8787", label: "生" },
+        { x: lx - 2, fill: "#d48238", stroke: "#ffd43b", label: "頃" },
+        { x: lx + 30, fill: "#472317", stroke: "#bfa695", label: "固" },
+      ];
+      ctx.font = "900 8px sans-serif";
+      ctx.textBaseline = "middle";
+      steps.forEach((st, idx) => {
+        ctx.fillStyle = st.fill;
+        ctx.strokeStyle = st.stroke;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(st.x, ly, 4.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = idx === 1 ? "#ffe066" : "#f8f0e5";
+        ctx.textAlign = "left";
+        ctx.fillText(st.label, st.x + 6.5, ly + 0.5);
+      });
+      ctx.restore();
+    }
 
     // グツグツ泡の描画
     for (const b of brothBubbles) {
@@ -2722,6 +3208,127 @@
         ctx.moveTo(-10, 4);
         ctx.quadraticCurveTo(2, 6, 11, 4);
         ctx.stroke();
+        break;
+      }
+
+      case "beef": {
+        // すき焼き用牛肉（3段階：生=赤 → ちょうど=明るい照り茶 → 固い=縮んだ濃い茶）
+        const doneness = it.doneness || getBeefDoneness(it);
+        const bc = getModeCfg().beefCooking;
+        const nearOver =
+          inPot &&
+          doneness === "perfect" &&
+          bc &&
+          (it.cookTime || 0) >= bc.perfectToOverSec - (bc.warnBeforeOverSec || 3.0);
+
+        ctx.save();
+        if (doneness === "overcooked") {
+          ctx.scale(0.86, 0.84);
+        }
+
+        // 落ち影
+        ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
+        roundRect(ctx, -18, -10, 38, 23, 8);
+        ctx.fill();
+
+        // 本体パス
+        const traceBeefPath = () => {
+          ctx.beginPath();
+          ctx.moveTo(-19, -6);
+          ctx.quadraticCurveTo(-3, -14, 18, -7);
+          ctx.quadraticCurveTo(22, 1, 16, 10);
+          ctx.quadraticCurveTo(0, 14, -17, 9);
+          ctx.quadraticCurveTo(-22, 1, -19, -6);
+          ctx.closePath();
+        };
+
+        if (doneness === "raw") {
+          // 生（鮮やかな赤＋白い霜降り）
+          const g = ctx.createLinearGradient(-18, -10, 18, 10);
+          g.addColorStop(0, "#ff5c6a");
+          g.addColorStop(1, "#d62839");
+          ctx.fillStyle = g;
+          ctx.strokeStyle = "#4a0810";
+          ctx.lineWidth = 2.2;
+          traceBeefPath();
+          ctx.fill();
+          ctx.stroke();
+
+          // くっきり白い霜降りサシ
+          ctx.strokeStyle = "#fff5f5";
+          ctx.lineWidth = 2.5;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(-13, -3);
+          ctx.quadraticCurveTo(0, -7, 13, -2);
+          ctx.moveTo(-11, 4);
+          ctx.quadraticCurveTo(2, 7, 12, 3);
+          ctx.stroke();
+        } else if (doneness === "perfect") {
+          // ちょうど（明るい照り茶＋黄金ハイライト＋食べ頃輪郭）
+          const g = ctx.createLinearGradient(-18, -10, 18, 10);
+          g.addColorStop(0, "#e69b4e");
+          g.addColorStop(1, "#b86824");
+          ctx.fillStyle = g;
+          const pulseWarn = nearOver && Math.floor(performance.now() / 160) % 2 === 0;
+          ctx.strokeStyle = pulseWarn ? "#ff6b35" : "#ffd43b";
+          ctx.lineWidth = pulseWarn ? 2.8 : 2.3;
+          traceBeefPath();
+          ctx.fill();
+          ctx.stroke();
+
+          // 溶けたクリーム脂身＆照りツヤ
+          ctx.strokeStyle = "#fae6c8";
+          ctx.lineWidth = 2.1;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(-12, -3);
+          ctx.quadraticCurveTo(0, -6, 12, -2);
+          ctx.moveTo(-10, 4);
+          ctx.quadraticCurveTo(2, 6, 11, 3);
+          ctx.stroke();
+
+          // 食べ頃キラリ星（鍋の中で一目で判別可能）
+          if (inPot) {
+            ctx.fillStyle = pulseWarn ? "#ffd8a8" : "#fff9db";
+            ctx.beginPath();
+            ctx.moveTo(11, -11);
+            ctx.lineTo(12.5, -7.5);
+            ctx.lineTo(16, -6);
+            ctx.lineTo(12.5, -4.5);
+            ctx.lineTo(11, -1);
+            ctx.lineTo(9.5, -4.5);
+            ctx.lineTo(6, -6);
+            ctx.lineTo(9.5, -7.5);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else {
+          // 固い（濃い焦げ茶＋シワ＋暗い割り下と同化しない明るい縁取り）
+          const g = ctx.createLinearGradient(-18, -10, 18, 10);
+          g.addColorStop(0, "#5c3020");
+          g.addColorStop(1, "#2e150d");
+          ctx.fillStyle = g;
+          ctx.strokeStyle = "#bfa695";
+          ctx.lineWidth = 1.9;
+          traceBeefPath();
+          ctx.fill();
+          ctx.stroke();
+
+          // パサつき・縮みシワ
+          ctx.strokeStyle = "#1c0b05";
+          ctx.lineWidth = 1.8;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(-12, -4);
+          ctx.quadraticCurveTo(-2, -1, 10, -5);
+          ctx.moveTo(-10, 2);
+          ctx.quadraticCurveTo(1, 5, 11, 1);
+          ctx.moveTo(-6, 7);
+          ctx.lineTo(6, 6);
+          ctx.stroke();
+        }
+        ctx.restore();
         break;
       }
 
@@ -2885,34 +3492,50 @@
 
       case "tofu": {
         if (!it.broken) {
-          // 綺麗な絹ごし豆腐（プルプル時は警告枠）
+          // 綺麗な絹ごし豆腐／すき焼きは焼き豆腐（プルプル時は警告枠）
+          const sukiyakiTofu = isSukiyakiMode();
           ctx.fillStyle = "rgba(0,0,0,0.22)";
           roundRect(ctx, -14, -13, 30, 28, 5);
           ctx.fill();
 
-          ctx.fillStyle = "#fffdf7";
+          ctx.fillStyle = sukiyakiTofu ? "#fff7e6" : "#fffdf7";
           ctx.strokeStyle =
             it.stress > 0.3
-              ? isKimchiMode()
+              ? isKimchiMode() || sukiyakiTofu
                 ? "#ffe066"
                 : "#fa5252"
-              : isKimchiMode()
+              : isKimchiMode() || sukiyakiTofu
               ? "#6b5a46"
               : "#d8ccb8";
-          ctx.lineWidth = it.stress > 0.3 ? 2.8 : isKimchiMode() ? 2.1 : 1.8;
+          ctx.lineWidth = it.stress > 0.3 ? 2.8 : isKimchiMode() || sukiyakiTofu ? 2.1 : 1.8;
           roundRect(ctx, -15, -14, 30, 28, 5);
           ctx.fill();
           ctx.stroke();
 
-          // 表面のツヤと木綿目
-          ctx.strokeStyle = "rgba(200, 185, 160, 0.45)";
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(-9, -6);
-          ctx.lineTo(9, -6);
-          ctx.moveTo(-9, 3);
-          ctx.lineTo(9, 3);
-          ctx.stroke();
+          if (sukiyakiTofu) {
+            // 焼き豆腐のこんがり焼き目ライン
+            ctx.strokeStyle = "#b06d2c";
+            ctx.lineWidth = 2.6;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(-10, -7);
+            ctx.lineTo(10, -7);
+            ctx.moveTo(-10, 0);
+            ctx.lineTo(10, 0);
+            ctx.moveTo(-10, 7);
+            ctx.lineTo(10, 7);
+            ctx.stroke();
+          } else {
+            // 表面のツヤと木綿目
+            ctx.strokeStyle = "rgba(200, 185, 160, 0.45)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(-9, -6);
+            ctx.lineTo(9, -6);
+            ctx.moveTo(-9, 3);
+            ctx.lineTo(9, 3);
+            ctx.stroke();
+          }
         } else {
           // 崩れた豆腐（木綿くず）
           const crumbs = [
@@ -2923,8 +3546,8 @@
             { x: -11, y: 5, r: 4.5 },
             { x: 1, y: -1, r: 6 },
           ];
-          ctx.fillStyle = "#f3eee1";
-          ctx.strokeStyle = isKimchiMode() ? "#6b5a46" : "#b8ab96";
+          ctx.fillStyle = isSukiyakiMode() ? "#f5e8ce" : "#f3eee1";
+          ctx.strokeStyle = isKimchiMode() || isSukiyakiMode() ? "#6b5a46" : "#b8ab96";
           ctx.lineWidth = 1.4;
           crumbs.forEach((c) => {
             ctx.beginPath();
@@ -3169,6 +3792,51 @@
         break;
       }
 
+      case "shungiku": {
+        // 春菊（ギザギザの濃い緑葉＋明るい葉脈＋くっきり輪郭）
+        ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
+        ctx.beginPath();
+        ctx.ellipse(2, 3, 18, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const leaves = [
+          { x: -5, y: -4, r: 10, rot: -0.35 },
+          { x: 6, y: -3, r: 10.5, rot: 0.35 },
+          { x: 1, y: 5, r: 10, rot: 0.1 },
+        ];
+        leaves.forEach((lf) => {
+          ctx.save();
+          ctx.translate(lf.x, lf.y);
+          ctx.rotate(lf.rot);
+          ctx.fillStyle = "#2f9e44";
+          ctx.strokeStyle = "#0e3b17";
+          ctx.lineWidth = 1.9;
+          ctx.beginPath();
+          const pts = 10;
+          for (let i = 0; i <= pts; i++) {
+            const a = (i / pts) * Math.PI * 2;
+            const rad = lf.r * (i % 2 === 0 ? 1.05 : 0.72);
+            const lx = Math.cos(a) * rad;
+            const ly = Math.sin(a) * rad * 0.82;
+            if (i === 0) ctx.moveTo(lx, ly);
+            else ctx.lineTo(lx, ly);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // 明るい葉脈ハイライト
+          ctx.strokeStyle = "#8ce99a";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(-lf.r * 0.55, 0);
+          ctx.lineTo(lf.r * 0.55, 0);
+          ctx.stroke();
+          ctx.restore();
+        });
+        break;
+      }
+
       case "shiitake": {
         // 飾り切り入りしいたけ
         ctx.fillStyle = "rgba(0,0,0,0.24)";
@@ -3177,11 +3845,11 @@
         ctx.fill();
 
         const sg = ctx.createRadialGradient(-3, -4, 2, 0, 0, 15);
-        sg.addColorStop(0, "#7f4f24");
-        sg.addColorStop(1, "#4a2c11");
+        sg.addColorStop(0, isSukiyakiMode() ? "#9c6634" : "#7f4f24");
+        sg.addColorStop(1, isSukiyakiMode() ? "#5e3818" : "#4a2c11");
         ctx.fillStyle = sg;
-        ctx.strokeStyle = "#2e1a08";
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = isSukiyakiMode() ? "#d8c3a5" : "#2e1a08";
+        ctx.lineWidth = isSukiyakiMode() ? 1.8 : 1.8;
         ctx.beginPath();
         ctx.arc(0, 0, 15, 0, Math.PI * 2);
         ctx.fill();
@@ -3201,7 +3869,7 @@
       }
 
       case "fine": {
-        // もやし・春雨・マロニー
+        // もやし・春雨・マロニー・しらたき
         ctx.lineCap = "round";
         if (it.subtype === "moyashi") {
           ctx.strokeStyle = "#fff9db";
@@ -3222,6 +3890,21 @@
           ctx.moveTo(-10, 0);
           ctx.lineTo(10, 0);
           ctx.stroke();
+        } else if (it.subtype === "shirataki") {
+          // しらたき（濃い割り下の上でもくっきり白い波打ち白滝束）
+          ctx.strokeStyle = "rgba(255, 252, 245, 0.92)";
+          ctx.lineWidth = 2.2;
+          [-2.5, 2.5].forEach((dy) => {
+            ctx.beginPath();
+            ctx.moveTo(-11, dy - 2);
+            ctx.bezierCurveTo(-4, dy + 4, 4, dy - 4, 11, dy + 2);
+            ctx.stroke();
+          });
+          // 結び目アクセント
+          ctx.fillStyle = "#f1f3f5";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 2.6, 3.6, 0.2, 0, Math.PI * 2);
+          ctx.fill();
         } else {
           // 春雨
           ctx.strokeStyle = isKimchiMode() ? "rgba(255, 255, 255, 0.9)" : "rgba(241, 243, 245, 0.8)";
@@ -3243,8 +3926,8 @@
           { x: -4, y: 6, r: 7 },
           { x: 6, y: 5, r: 6.5 },
         ];
-        ctx.fillStyle = isKimchiMode() ? "rgba(128, 108, 98, 0.92)" : "rgba(105, 86, 74, 0.88)";
-        ctx.strokeStyle = isKimchiMode() ? "rgba(46, 30, 24, 0.95)" : "rgba(62, 47, 38, 0.9)";
+        ctx.fillStyle = isKimchiMode() || isSukiyakiMode() ? "rgba(136, 118, 108, 0.93)" : "rgba(105, 86, 74, 0.88)";
+        ctx.strokeStyle = isKimchiMode() || isSukiyakiMode() ? "rgba(46, 30, 24, 0.95)" : "rgba(62, 47, 38, 0.9)";
         ctx.lineWidth = 1.6;
         blobs.forEach((bl) => {
           ctx.beginPath();
@@ -3544,6 +4227,14 @@
       SFX.init();
       SFX.playSwitch(true);
       selectMode("kimchi");
+    });
+  }
+
+  if (modeBtnSukiyaki) {
+    modeBtnSukiyaki.addEventListener("click", () => {
+      SFX.init();
+      SFX.playSwitch(true);
+      selectMode("sukiyaki");
     });
   }
 

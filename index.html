@@ -52,7 +52,7 @@
           <div class="start-kicker">＼ 忖度なし！超シビア取り分けアクション ／</div>
           <h1 class="start-title">🍲 鍋パの平和を保て！</h1>
 
-          <!-- モード選択（寄せ鍋／キムチ鍋）＆モード別ベストスコア -->
+          <!-- モード選択（寄せ鍋／キムチ鍋／すき焼き）＆モード別ベストスコア -->
           <div class="mode-selector" role="radiogroup" aria-label="鍋モード選択">
             <button
               id="modeBtnYosenabe"
@@ -66,7 +66,7 @@
                 <span class="mode-emoji">🍲</span>
                 <strong class="mode-name">寄せ鍋</strong>
               </span>
-              <span class="mode-sub">通常・均等勝負</span>
+              <span class="mode-sub">通常・均等</span>
               <span class="mode-best">🏆 <span id="bestScoreYosenabe">未挑戦</span></span>
             </button>
             <button
@@ -77,13 +77,28 @@
               aria-checked="false"
               data-mode="kimchi"
             >
-              <span class="mode-new-pill">NEW</span>
               <span class="mode-card-top">
                 <span class="mode-emoji">🌶️</span>
                 <strong class="mode-name">キムチ鍋</strong>
               </span>
-              <span class="mode-sub">🌶️耐性に合わせろ</span>
+              <span class="mode-sub">🌶️耐性勝負</span>
               <span class="mode-best">🏆 <span id="bestScoreKimchi">未挑戦</span></span>
+            </button>
+            <button
+              id="modeBtnSukiyaki"
+              class="mode-card sukiyaki"
+              type="button"
+              role="radio"
+              aria-checked="false"
+              data-mode="sukiyaki"
+            >
+              <span class="mode-new-pill">NEW</span>
+              <span class="mode-card-top">
+                <span class="mode-emoji">🥩</span>
+                <strong class="mode-name">すき焼き</strong>
+              </span>
+              <span class="mode-sub">火入れ勝負</span>
+              <span class="mode-best">🏆 <span id="bestScoreSukiyaki">未挑戦</span></span>
             </button>
           </div>
 
