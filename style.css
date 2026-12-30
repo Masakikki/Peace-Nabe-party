@@ -54,10 +54,11 @@ body {
 .top-bar {
   flex: 0 0 auto;
   height: 50px;
-  padding: 0 12px;
+  padding: 0 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
   background: rgba(28, 15, 9, 0.85);
   border-bottom: 2px solid rgba(255, 190, 59, 0.25);
   z-index: 10;
@@ -66,44 +67,69 @@ body {
 .brand-badge {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  min-width: 0;
   font-weight: 800;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   color: var(--cream);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
+}
+
+.brand-title {
+  white-space: nowrap;
 }
 
 .brand-icon {
-  font-size: 1.2rem;
+  font-size: 1.15rem;
+  flex: 0 0 auto;
+}
+
+.header-mode-tag {
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(242, 140, 40, 0.25);
+  border: 1px solid rgba(255, 190, 59, 0.55);
+  color: #ffe08a;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.header-mode-tag.kimchi {
+  background: rgba(217, 56, 30, 0.38);
+  border-color: rgba(255, 120, 90, 0.78);
+  color: #ffd8cc;
 }
 
 .hud-stats {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex: 0 0 auto;
 }
 
 .timer-box {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 5px;
   background: #1b0e08;
   border: 1.5px solid rgba(255, 190, 59, 0.45);
   border-radius: 999px;
-  padding: 3px 12px;
+  padding: 3px 10px;
 }
 
 .timer-label {
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 800;
   color: var(--accent-gold);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
 }
 
 .timer-value {
   font-variant-numeric: tabular-nums;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 1.12rem;
+  font-size: 1.05rem;
   font-weight: 800;
   color: #ffffff;
 }
@@ -125,6 +151,38 @@ body {
 
 .icon-btn:active {
   transform: scale(0.92);
+}
+
+@media (max-width: 420px) {
+  .top-bar {
+    padding: 0 8px;
+  }
+  .brand-badge {
+    font-size: 0.78rem;
+    gap: 4px;
+  }
+  .brand-icon {
+    font-size: 1.02rem;
+  }
+  .header-mode-tag {
+    font-size: 0.58rem;
+    padding: 1px 5px;
+  }
+  .timer-box {
+    padding: 2px 7px;
+    gap: 4px;
+  }
+  .timer-label {
+    font-size: 0.56rem;
+  }
+  .timer-value {
+    font-size: 0.94rem;
+  }
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 0.95rem;
+  }
 }
 
 /* ===== メインCanvasステージ ===== */
@@ -350,28 +408,131 @@ body {
 /* スタート画面 */
 .start-card {
   width: 100%;
-  max-width: 380px;
+  max-width: 390px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  touch-action: pan-y;
   background: var(--cream);
   color: var(--ink);
   border: 4px solid var(--accent-orange);
   border-radius: 22px;
-  padding: 20px 18px 16px;
+  padding: 16px 16px 14px;
   text-align: center;
   box-shadow: var(--shadow-lg);
+  transition: border-color 0.2s ease;
+}
+
+.start-card.kimchi-mode {
+  border-color: var(--accent-red);
 }
 
 .start-kicker {
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 800;
   color: var(--accent-red);
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 .start-title {
-  font-size: 1.48rem;
+  font-size: 1.4rem;
   font-weight: 900;
   color: var(--ink);
-  margin-bottom: 12px;
+  margin-bottom: 10px;
+}
+
+/* モード選択カード */
+.mode-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 11px;
+}
+
+.mode-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 9px 7px 8px;
+  border-radius: 14px;
+  border: 2.5px solid #dec7a6;
+  background: #f8efe0;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mode-card:active {
+  transform: scale(0.97);
+}
+
+.mode-card.active {
+  background: linear-gradient(180deg, #fffaf0 0%, #ffe6b3 100%);
+  border-color: var(--accent-orange);
+  box-shadow: 0 0 0 2px rgba(242, 140, 40, 0.28), 0 4px 10px rgba(0, 0, 0, 0.14);
+}
+
+.mode-card.kimchi.active {
+  background: linear-gradient(180deg, #fff5f5 0%, #ffc9c9 100%);
+  border-color: var(--accent-red);
+  box-shadow: 0 0 0 2px rgba(217, 56, 30, 0.28), 0 4px 10px rgba(180, 30, 15, 0.2);
+}
+
+.mode-new-pill {
+  position: absolute;
+  top: -8px;
+  right: 8px;
+  background: #d9381e;
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1.5px solid #fff8ee;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.mode-card-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mode-emoji {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.mode-name {
+  font-size: 0.96rem;
+  font-weight: 900;
+}
+
+.mode-sub {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  line-height: 1.2;
+}
+
+.mode-best {
+  margin-top: 2px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #7c4a12;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(180, 130, 70, 0.28);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mode-card.kimchi.active .mode-best {
+  color: #a61e14;
+  border-color: rgba(217, 56, 30, 0.3);
 }
 
 .rule-pills {
@@ -379,15 +540,15 @@ body {
   flex-direction: column;
   gap: 6px;
   text-align: left;
-  margin-bottom: 16px;
+  margin-bottom: 13px;
 }
 
 .rule-pill {
   background: var(--cream-soft);
   border: 1.5px solid #e6cfa8;
   border-radius: 10px;
-  padding: 7px 10px;
-  font-size: 0.8rem;
+  padding: 6px 9px;
+  font-size: 0.77rem;
   line-height: 1.35;
   color: #3a2316;
 }
@@ -469,6 +630,15 @@ body {
   }
 }
 
+.result-top-badges {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
 .result-badge-label {
   display: inline-block;
   background: #3b2316;
@@ -477,7 +647,26 @@ body {
   font-weight: 800;
   padding: 2px 12px;
   border-radius: 999px;
-  margin-bottom: 4px;
+}
+
+.result-badge-label.kimchi {
+  background: #7f1410;
+  color: #ffe3d8;
+}
+
+.new-best-badge {
+  display: inline-block;
+  background: linear-gradient(180deg, #ff922b 0%, #e8590c 100%);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 900;
+  padding: 2px 9px;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(232, 89, 12, 0.4);
+}
+
+.new-best-badge.hidden {
+  display: none;
 }
 
 .result-rank-title {
@@ -659,4 +848,30 @@ body {
 .retry-btn {
   padding: 12px 16px;
   font-size: 1.05rem;
+}
+
+.result-best-line {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #7c4a12;
+  margin-bottom: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.secondary-link-btn {
+  width: 100%;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #d9bfa0;
+  background: transparent;
+  color: #5c3a21;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.15s ease;
+}
+
+.secondary-link-btn:active {
+  background: rgba(92, 58, 33, 0.1);
 }

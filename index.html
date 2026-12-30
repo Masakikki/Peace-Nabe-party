@@ -21,11 +21,12 @@
 </head>
 <body>
   <div id="app">
-    <!-- 上部ヘッダー：タイマー・平和度目安・ミュート -->
+    <!-- 上部ヘッダー：タイマー・モード表示・ミュート -->
     <header class="top-bar">
       <div class="brand-badge">
-        <span class="brand-icon">🍲</span>
+        <span id="brandIcon" class="brand-icon">🍲</span>
         <span class="brand-title">鍋パの平和を保て！</span>
+        <span id="headerModeTag" class="header-mode-tag">寄せ鍋</span>
       </div>
       <div class="hud-stats">
         <div class="timer-box" aria-label="経過時間">
@@ -50,13 +51,49 @@
         <div class="start-card">
           <div class="start-kicker">＼ 忖度なし！超シビア取り分けアクション ／</div>
           <h1 class="start-title">🍲 鍋パの平和を保て！</h1>
-          <div class="rule-pills">
+
+          <!-- モード選択（寄せ鍋／キムチ鍋）＆モード別ベストスコア -->
+          <div class="mode-selector" role="radiogroup" aria-label="鍋モード選択">
+            <button
+              id="modeBtnYosenabe"
+              class="mode-card active"
+              type="button"
+              role="radio"
+              aria-checked="true"
+              data-mode="yosenabe"
+            >
+              <span class="mode-card-top">
+                <span class="mode-emoji">🍲</span>
+                <strong class="mode-name">寄せ鍋</strong>
+              </span>
+              <span class="mode-sub">通常・均等勝負</span>
+              <span class="mode-best">🏆 <span id="bestScoreYosenabe">未挑戦</span></span>
+            </button>
+            <button
+              id="modeBtnKimchi"
+              class="mode-card kimchi"
+              type="button"
+              role="radio"
+              aria-checked="false"
+              data-mode="kimchi"
+            >
+              <span class="mode-new-pill">NEW</span>
+              <span class="mode-card-top">
+                <span class="mode-emoji">🌶️</span>
+                <strong class="mode-name">キムチ鍋</strong>
+              </span>
+              <span class="mode-sub">🌶️耐性に合わせろ</span>
+              <span class="mode-best">🏆 <span id="bestScoreKimchi">未挑戦</span></span>
+            </button>
+          </div>
+
+          <div id="rulePills" class="rule-pills">
             <div class="rule-pill">🥢 <strong>箸</strong>：肉・エビ・白菜等を<strong>4人に1個ずつ均等</strong>に！</div>
             <div class="rule-pill">⬜ <strong>豆腐注意</strong>：速く運ぶと<strong>グシャッ</strong>と崩れる！</div>
             <div class="rule-pill">🥄 <strong>お玉</strong>：汁＆細具材を注ぐ！<strong>アクは右の皿</strong>へ！</div>
           </div>
           <button id="startBtn" class="primary-btn pulse-btn" type="button">
-            🔥 鍋パ開始！
+            🔥 寄せ鍋で開始！
           </button>
           <p class="pc-hint">スマホ：指1本ドラッグ ／ PC：マウス＋Space・右クリックで道具切替</p>
         </div>
@@ -89,7 +126,10 @@
     <!-- リザルト画面モーダル -->
     <div id="resultModal" class="overlay result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitleText">
       <div class="result-card">
-        <div class="result-badge-label">鍋パの結末</div>
+        <div class="result-top-badges">
+          <div id="resultModeBadge" class="result-badge-label">🍲 寄せ鍋｜鍋パの結末</div>
+          <div id="newBestBadge" class="new-best-badge hidden">🎉 NEW BEST!</div>
+        </div>
         <h2 id="resultTitleText" class="result-rank-title">『神の鍋奉行』</h2>
         <p id="resultEndingText" class="result-ending-desc">全員が笑顔で締め雑炊へ突入しました！</p>
 
@@ -107,6 +147,7 @@
             <span id="resScore" class="score-num total-num">15,400</span>
           </div>
         </div>
+        <div id="resBestLine" class="result-best-line">🏆 寄せ鍋ベスト：15,400 pt</div>
 
         <div id="resBreakdown" class="breakdown-tags"></div>
 
@@ -122,6 +163,9 @@
           </button>
           <button id="retryBtn" class="primary-btn retry-btn" type="button">
             🔄 もう一回取り分ける！
+          </button>
+          <button id="backToTitleBtn" class="secondary-link-btn" type="button">
+            🍲 モード選択にもどる
           </button>
         </div>
       </div>
