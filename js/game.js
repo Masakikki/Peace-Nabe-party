@@ -1636,6 +1636,7 @@
     const ending = kimchiMode
       ? determineKimchiEnding({
           peace,
+          hasAnyPenalty,
           totalAkuInPlates,
           porkDiff: majorDiffs.pork || 0,
           kimchiDiff: majorDiffs.kimchi || 0,
@@ -1772,6 +1773,7 @@
   function determineKimchiEnding(stats) {
     const {
       peace,
+      hasAnyPenalty,
       totalAkuInPlates,
       porkDiff,
       kimchiDiff,
@@ -1784,9 +1786,10 @@
     const kimchiZeroVictim = bowls.find((b) => (b.counts.kimchi || 0) === 0);
     const hasSpiceMismatch = soupTargetPenalty > 0 || hasSoupOutOfRange;
 
-    // 平和度95〜100% かつ重大トラブルなし かつ辛さ（スープ）適量ズレなし
+    // 平和度100%（減点0・辛さズレなし・重大トラブルなし）
     if (
-      peace >= 95 &&
+      peace === 100 &&
+      !hasAnyPenalty &&
       totalAkuInPlates === 0 &&
       !porkZeroVictim &&
       !kimchiZeroVictim &&
@@ -1836,12 +1839,12 @@
 
     if (hasSpiceMismatch) {
       const weakOver = bowls.find((b) => {
-        const r = getSoupTargetRange(b);
-        return b.spiceTolerance === 1 && b.soup > r.max + 0.12;
+        const st = getKimchiSoupStatus(b);
+        return b.spiceTolerance === 1 && st.soup > st.range.max + 0.12;
       });
       const loverUnder = bowls.find((b) => {
-        const r = getSoupTargetRange(b);
-        return b.spiceTolerance === 3 && b.soup < r.min - 0.15;
+        const st = getKimchiSoupStatus(b);
+        return b.spiceTolerance === 3 && st.soup < st.range.min - 0.15;
       });
       if (weakOver) {
         issues.push({
@@ -1855,7 +1858,7 @@
           title: "『物足りない辛さ』",
           message: `${loverUnder.name}(🌶️🌶️🌶️)が「全然辛くない…」と真顔です。`,
         });
-      } else if (soupTargetPenalty >= 6) {
+      } else if (soupTargetPenalty >= 6 && peace < 90) {
         issues.push({
           severity: soupTargetPenalty * 1.8,
           title: "『辛さ配分ミス』",
@@ -1872,6 +1875,27 @@
       };
     }
 
+    // 平和度95〜99%（重大トラブル・極端なズレなし）
+    if (peace >= 95) {
+      return {
+        title: "『ほぼ完璧なキムチ鍋奉行』",
+        message: hasSpiceMismatch
+          ? "あと一歩でパーフェクト！わずかな辛さのズレもご愛嬌です！"
+          : "辛さの配分はバッチリ！あと一歩で神の領域でした！",
+      };
+    }
+
+    // 平和度90〜94%（重大トラブル・極端なズレなし）
+    if (peace >= 90) {
+      return {
+        title: "『まあまあ平和なキムチ鍋』",
+        message: hasSpiceMismatch
+          ? "辛さの配分が少しズレましたが、汗を拭きつつなんとか乗り切りました。"
+          : "汗を拭きつつ微妙な空気をなんとか乗り切りました。",
+      };
+    }
+
+    // 平和度89%以下
     if (brokenTofuCount === 1 && peace < 80) {
       return {
         title: "『粉々マエストロ』",
@@ -1881,8 +1905,8 @@
 
     if (hasSpiceMismatch) {
       return {
-        title: "『まあまあ平和なキムチ鍋』",
-        message: "辛さの配分が少しズレましたが、汗を拭きつつなんとか乗り切りました。",
+        title: "『辛さ配分ミス』",
+        message: "メンバーごとの辛さ耐性とスープ量が噛み合っていません。",
       };
     }
 
