@@ -1571,6 +1571,10 @@
       tags.push({ text: `アク混入×${totalAkuInPlates} -${p}%`, good: false });
     }
 
+    const kimchiMode = isKimchiMode();
+    const hasAnyPenalty = tags.some((t) => !t.good);
+    const hasSoupOutOfRange = kimchiMode && totalSoupDeviation > 1e-6;
+
     // 8. アク捨て成功ボーナス
     if (disposedAkuCount > 0) {
       const bonusPeace = disposedAkuCount * SC.akuDisposedPeaceBonus;
@@ -1581,10 +1585,16 @@
       });
     }
 
-    peace = Math.max(0, Math.min(100, Math.round(peace)));
-    if (tags.length === 0 || (tags.every((t) => t.good) && peace === 100)) {
+    // キムチ鍋モードでは、減点（またはスープ適量範囲外）がある場合にアクボーナスで100%へ戻らないよう上限99%に抑える
+    const maxPeaceCap = kimchiMode && (hasAnyPenalty || hasSoupOutOfRange) ? 99 : 100;
+    peace = Math.max(0, Math.min(maxPeaceCap, Math.round(peace)));
+
+    const isPerfect = kimchiMode
+      ? !hasAnyPenalty && !hasSoupOutOfRange && peace === 100
+      : tags.length === 0 || (tags.every((t) => t.good) && peace === 100);
+    if (isPerfect) {
       tags.unshift({
-        text: isKimchiMode() ? "🎉 辛さも具材もパーフェクト！" : "🎉 完全均等パーフェクト！",
+        text: kimchiMode ? "🎉 辛さも具材もパーフェクト！" : "🎉 完全均等パーフェクト！",
         good: true,
       });
     }
@@ -1603,7 +1613,7 @@
     updateBestScoreDisplays();
 
     // 称号と結末メッセージの決定（一番インパクトの大きいトラブルを優先）
-    const ending = isKimchiMode()
+    const ending = kimchiMode
       ? determineKimchiEnding({
           peace,
           totalAkuInPlates,
@@ -1612,6 +1622,7 @@
           brokenTofuCount,
           soupTargetPenalty,
           totalSoupDeviation,
+          hasSoupOutOfRange,
         })
       : determineEnding({
           peace,
@@ -1746,17 +1757,20 @@
       kimchiDiff,
       brokenTofuCount,
       soupTargetPenalty,
+      hasSoupOutOfRange,
     } = stats;
 
     const porkZeroVictim = bowls.find((b) => (b.counts.pork || 0) === 0);
     const kimchiZeroVictim = bowls.find((b) => (b.counts.kimchi || 0) === 0);
+    const hasSpiceMismatch = soupTargetPenalty > 0 || hasSoupOutOfRange;
 
-    // 平和度95〜100% かつ重大トラブルなし
+    // 平和度95〜100% かつ重大トラブルなし かつ辛さ（スープ）適量ズレなし
     if (
       peace >= 95 &&
       totalAkuInPlates === 0 &&
       !porkZeroVictim &&
-      !kimchiZeroVictim
+      !kimchiZeroVictim &&
+      !hasSpiceMismatch
     ) {
       return {
         title: "『神のキムチ鍋奉行』",
@@ -1800,7 +1814,7 @@
       });
     }
 
-    if (soupTargetPenalty >= 6) {
+    if (hasSpiceMismatch) {
       const weakOver = bowls.find((b) => {
         const r = getSoupTargetRange(b);
         return b.spiceTolerance === 1 && b.soup > r.max + 0.12;
@@ -1811,17 +1825,17 @@
       });
       if (weakOver) {
         issues.push({
-          severity: soupTargetPenalty * 2.1,
+          severity: Math.max(12, soupTargetPenalty * 2.1),
           title: "『激辛ハラスメント』",
           message: `${weakOver.name}(🌶️)が辛すぎて涙目で水を飲み続けています。`,
         });
       } else if (loverUnder) {
         issues.push({
-          severity: soupTargetPenalty * 1.9,
+          severity: Math.max(11, soupTargetPenalty * 1.9),
           title: "『物足りない辛さ』",
           message: `${loverUnder.name}(🌶️🌶️🌶️)が「全然辛くない…」と真顔です。`,
         });
-      } else {
+      } else if (soupTargetPenalty >= 6) {
         issues.push({
           severity: soupTargetPenalty * 1.8,
           title: "『辛さ配分ミス』",
@@ -1842,6 +1856,13 @@
       return {
         title: "『粉々マエストロ』",
         message: "豆腐が木綿くずになり、微妙な空気が流れています。",
+      };
+    }
+
+    if (hasSpiceMismatch) {
+      return {
+        title: "『まあまあ平和なキムチ鍋』",
+        message: "辛さの配分が少しズレましたが、汗を拭きつつなんとか乗り切りました。",
       };
     }
 
